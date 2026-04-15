@@ -1,0 +1,1049 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sal de Maré — Calendário</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,500;1,400&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════════════════════════════════════════
+   VARIABLES & RESET
+═══════════════════════════════════════════════════════════ */
+:root{
+  --bg:#F7F5F2;--surface:#FFF;--surface2:#F2F0EC;
+  --border:#E8E4DE;--border2:#D8D4CC;
+  --text:#1A1916;--muted:#8A8478;--faint:#C8C4BC;
+  --f1:#A0732A;--f1-bg:#FBF3E4;--f1-dot:#C8922A;
+  --f2:#2A7A58;--f2-bg:#E8F6EF;--f2-dot:#3DAF7A;
+  --f3:#5A48B0;--f3-bg:#EEEAFB;--f3-dot:#7B6FD4;
+  --f4:#2A62A0;--f4-bg:#E6F0FA;--f4-dot:#4A8FCC;
+  --f5:#A03878;--f5-bg:#FAEBF4;--f5-dot:#C85A98;
+  --f6:#A04828;--f6-bg:#FAEDE8;--f6-dot:#CC6840;
+  --crit:#B02020;--crit-bg:#FAEAEA;--crit-dot:#D03030;
+  --int:#6A6460;--int-bg:#F2F0EC;--int-dot:#8A8478;
+  --radius:8px;--done-opacity:.42;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:'Inter',sans-serif;font-weight:300;font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+
+/* ═══════════════════════════════════════════════════════════
+   LOADING SCREEN
+═══════════════════════════════════════════════════════════ */
+#screen-loading{
+  position:fixed;inset:0;background:var(--bg);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:16px;z-index:1000;transition:opacity .5s
+}
+#screen-loading.out{opacity:0;pointer-events:none}
+.ld-title{font-family:'Lora',serif;font-size:24px;font-weight:500}
+.ld-msg{font-size:12px;color:var(--muted)}
+.ld-bar{width:140px;height:2px;background:var(--border2);border-radius:2px;overflow:hidden}
+.ld-fill{height:100%;background:var(--text);animation:ldanim 1.4s ease-in-out infinite;transform-origin:left}
+@keyframes ldanim{0%{transform:scaleX(0)}50%{transform:scaleX(1)}100%{transform:scaleX(0) translateX(100%)}}
+
+/* ═══════════════════════════════════════════════════════════
+   LOGIN SCREEN
+═══════════════════════════════════════════════════════════ */
+#screen-login{
+  position:fixed;inset:0;background:var(--bg);
+  display:none;flex-direction:column;align-items:center;justify-content:center;
+  gap:0;z-index:999
+}
+#screen-login.show{display:flex}
+.login-box{
+  background:var(--surface);border:1px solid var(--border2);border-radius:16px;
+  padding:2.5rem 2.5rem 2rem;width:100%;max-width:360px;
+  display:flex;flex-direction:column;gap:1.25rem;
+  box-shadow:0 4px 24px rgba(26,25,22,.06)
+}
+.login-brand{text-align:center}
+.login-brand h1{font-family:'Lora',serif;font-size:22px;font-weight:500}
+.login-brand p{font-size:11px;color:var(--muted);margin-top:4px;font-style:italic;font-family:'Lora',serif}
+.login-field{display:flex;flex-direction:column;gap:6px}
+.login-field label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em}
+.login-field input{
+  background:var(--bg);border:1px solid var(--border2);border-radius:8px;
+  padding:10px 12px;color:var(--text);font-family:'Inter',sans-serif;
+  font-size:14px;outline:none;transition:border-color .14s;width:100%
+}
+.login-field input:focus{border-color:var(--text)}
+.login-err{font-size:12px;color:var(--crit);text-align:center;min-height:16px}
+.login-btn{
+  background:var(--text);color:var(--surface);border:none;border-radius:8px;
+  padding:11px;font-family:'Inter',sans-serif;font-size:14px;font-weight:500;
+  cursor:pointer;transition:opacity .14s;width:100%
+}
+.login-btn:hover{opacity:.85}
+
+/* ═══════════════════════════════════════════════════════════
+   MAIN APP (hidden until logged in)
+═══════════════════════════════════════════════════════════ */
+#app{display:none}
+#app.show{display:block}
+
+/* ═══════════════════════════════════════════════════════════
+   HEADER
+═══════════════════════════════════════════════════════════ */
+.hdr{
+  padding:1.5rem 2.5rem 1.25rem;border-bottom:1px solid var(--border);
+  display:flex;align-items:center;justify-content:space-between;
+  gap:1rem;flex-wrap:wrap;background:var(--surface);
+  position:sticky;top:0;z-index:50
+}
+.hdr-brand h1{font-family:'Lora',serif;font-size:20px;font-weight:500;letter-spacing:-.01em}
+.hdr-brand p{font-size:11px;color:var(--muted);margin-top:2px;letter-spacing:.04em}
+.hdr-r{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tagline{font-family:'Lora',serif;font-style:italic;font-size:12px;color:var(--muted);padding-right:12px;border-right:1px solid var(--border)}
+#sync-dot{
+  width:8px;height:8px;border-radius:50%;background:var(--f2-dot);
+  flex-shrink:0;transition:background .3s;cursor:default
+}
+#sync-dot.connecting{background:var(--f1-dot);animation:pulse 1s ease-in-out infinite}
+#sync-dot.error{background:var(--crit-dot)}
+.logout-btn{
+  font-size:11px;padding:3px 10px;border-radius:12px;
+  border:1px solid var(--border2);background:transparent;
+  color:var(--muted);cursor:pointer;transition:all .14s
+}
+.logout-btn:hover{color:var(--crit);border-color:var(--crit)}
+
+/* ═══════════════════════════════════════════════════════════
+   TOOLBAR
+═══════════════════════════════════════════════════════════ */
+.toolbar{
+  background:var(--surface);border-bottom:1px solid var(--border);
+  padding:.65rem 2.5rem;display:flex;align-items:center;gap:6px;
+  flex-wrap:wrap;position:sticky;top:66px;z-index:40
+}
+.sep{width:1px;height:18px;background:var(--border);margin:0 2px;flex-shrink:0}
+.f-btn{
+  display:inline-flex;align-items:center;gap:5px;padding:4px 11px;
+  border-radius:20px;border:1px solid transparent;background:transparent;
+  font-family:'Inter',sans-serif;font-size:11px;color:var(--muted);
+  cursor:pointer;transition:all .14s;white-space:nowrap
+}
+.f-btn:hover{color:var(--text);background:var(--surface2)}
+.f-btn.active{color:var(--text);background:var(--surface2);border-color:var(--border2);font-weight:500}
+.f-dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.vt{display:flex;gap:0;margin-left:auto}
+.vt button{
+  padding:4px 10px;border:1px solid var(--border);background:transparent;
+  font-family:'Inter',sans-serif;font-size:11px;color:var(--muted);
+  cursor:pointer;transition:all .14s
+}
+.vt button:first-child{border-radius:6px 0 0 6px}
+.vt button:last-child{border-radius:0 6px 6px 0;border-left:none}
+.vt button.active{background:var(--text);color:var(--surface);border-color:var(--text)}
+.today-btn{
+  display:inline-flex;align-items:center;gap:5px;padding:4px 11px;
+  border-radius:20px;border:1px solid var(--border);background:transparent;
+  font-family:'Inter',sans-serif;font-size:11px;color:var(--muted);
+  cursor:pointer;transition:all .14s
+}
+.today-btn:hover{color:var(--text);border-color:var(--border2)}
+.today-pulse{width:5px;height:5px;border-radius:50%;background:var(--crit-dot);animation:pulse 2s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
+
+/* ═══════════════════════════════════════════════════════════
+   MAIN CALENDAR AREA
+═══════════════════════════════════════════════════════════ */
+.main{padding:2rem 2.5rem 6rem}
+
+/* PHASE DIVIDER */
+.ph-div{display:flex;align-items:center;gap:12px;margin:.5rem 0 1.75rem}
+.ph-line{flex:1;height:1px;background:var(--border)}
+.ph-lbl{font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);padding:3px 12px;border-radius:20px;border:1px solid var(--border);background:var(--surface);white-space:nowrap}
+
+/* MONTH BLOCK */
+.month-block{margin-bottom:2.75rem;transition:opacity .2s}
+.month-block.dimmed{opacity:.12;pointer-events:none}
+.month-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:10px;flex-wrap:wrap;gap:6px}
+.month-name{font-family:'Lora',serif;font-size:17px;font-weight:500}
+.phase-badge{font-size:10px;padding:2px 8px;border-radius:10px;font-weight:400;letter-spacing:.02em;margin-left:8px}
+.month-stats{font-size:11px;color:var(--muted)}
+.month-stats b{font-weight:500;color:var(--text)}
+
+/* CALENDAR GRID */
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+.dow{font-size:9px;text-transform:uppercase;letter-spacing:.09em;color:var(--faint);text-align:center;padding:0 0 5px;font-weight:500}
+.day{
+  min-height:80px;border:1px solid var(--border);border-radius:var(--radius);
+  background:var(--surface);padding:6px 6px 4px;position:relative;
+  transition:border-color .12s;cursor:default;overflow:hidden
+}
+.day.empty{background:transparent;border-color:transparent;min-height:0}
+.day.has-ev{border-color:var(--border2);cursor:pointer}
+.day.has-ev:hover{border-color:var(--border2);background:var(--surface2)}
+.day.today{border-color:var(--text)!important;background:var(--surface)!important}
+.day.today .day-num{color:var(--text);font-weight:600}
+.day-num{font-size:11px;color:var(--faint);margin-bottom:3px;line-height:1}
+.dead-warn{position:absolute;top:4px;right:5px;width:5px;height:5px;border-radius:50%;background:var(--crit-dot);animation:pulse 1.5s ease-in-out infinite}
+
+/* WEEK COUNTER ROW */
+.wrow{grid-column:1/-1;display:flex;justify-content:flex-end;gap:3px;padding:2px 2px 1px}
+.wpill{font-size:9px;padding:1px 6px;border-radius:10px;white-space:nowrap}
+.wpill.posts{background:#EEF6E8;color:#2A6010}
+.wpill.outros{background:var(--surface2);color:var(--muted)}
+.wpill.ok{background:var(--f2-bg);color:var(--f2)}
+.wpill.warn{background:var(--f6-bg);color:var(--f6)}
+
+/* CHIPS */
+.chip{
+  display:flex;align-items:center;gap:3px;font-size:9.5px;line-height:1.3;
+  padding:2px 5px 2px 4px;border-radius:4px;margin-bottom:2px;
+  cursor:pointer;user-select:none;transition:opacity .12s
+}
+.chip:hover{opacity:.75}
+.chip.done{opacity:var(--done-opacity)}
+.chip.done .ct{text-decoration:line-through}
+.cdot{width:4px;height:4px;border-radius:50%;flex-shrink:0}
+.ct{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.cic{font-size:8px;padding:0 2px;border-radius:2px;flex-shrink:0;font-weight:500;line-height:1.8}
+.cck{flex-shrink:0;width:11px;height:11px;border-radius:3px;border:1px solid;display:flex;align-items:center;justify-content:center}
+.cck svg{width:7px;height:7px;opacity:0}
+.chip.done .cck svg{opacity:1}
+
+/* Chip phase colors */
+.chip.p-f1{background:var(--f1-bg);color:var(--f1)}.chip.p-f1 .cck{border-color:var(--f1-dot)}.chip.p-f1 .cck svg{stroke:var(--f1-dot)}
+.chip.p-f2{background:var(--f2-bg);color:var(--f2)}.chip.p-f2 .cck{border-color:var(--f2-dot)}.chip.p-f2 .cck svg{stroke:var(--f2-dot)}
+.chip.p-f3{background:var(--f3-bg);color:var(--f3)}.chip.p-f3 .cck{border-color:var(--f3-dot)}.chip.p-f3 .cck svg{stroke:var(--f3-dot)}
+.chip.p-f4{background:var(--f4-bg);color:var(--f4)}.chip.p-f4 .cck{border-color:var(--f4-dot)}.chip.p-f4 .cck svg{stroke:var(--f4-dot)}
+.chip.p-f5{background:var(--f5-bg);color:var(--f5)}.chip.p-f5 .cck{border-color:var(--f5-dot)}.chip.p-f5 .cck svg{stroke:var(--f5-dot)}
+.chip.p-f6{background:var(--f6-bg);color:var(--f6)}.chip.p-f6 .cck{border-color:var(--f6-dot)}.chip.p-f6 .cck svg{stroke:var(--f6-dot)}
+.chip.p-crit{background:var(--crit-bg);color:var(--crit);font-weight:500}.chip.p-crit .cck{border-color:var(--crit-dot)}.chip.p-crit .cck svg{stroke:var(--crit-dot)}
+.chip.p-int{background:var(--int-bg);color:var(--int)}.chip.p-int .cck{border-color:var(--int-dot)}.chip.p-int .cck svg{stroke:var(--int-dot)}
+.chip.near::after{content:'!';font-size:8px;font-weight:700;color:var(--crit);margin-left:1px}
+
+/* Event type icon colors */
+.cic.post{background:#D8EEC8;color:#2A6010}.cic.lancamento{background:#F0C0C0;color:#7A1010}
+.cic.gravacao{background:#C0D4F0;color:#103070}.cic.ensaio{background:#E0C8F0;color:#3A1060}
+.cic.sessao{background:#F0DCA8;color:#603808}.cic.reuniao{background:#E0DCD4;color:#484038}
+.cic.acao-fisica{background:#F0C8B8;color:#602010}.cic.compromisso{background:#E0E0E0;color:#383838}
+
+/* ADD BUTTON */
+.add-btn{
+  display:none;position:absolute;bottom:4px;right:4px;
+  width:17px;height:17px;border-radius:50%;border:1px solid var(--border2);
+  background:var(--surface);color:var(--muted);font-size:13px;line-height:1;
+  align-items:center;justify-content:center;cursor:pointer;transition:all .12s
+}
+.day:hover .add-btn{display:flex}
+.add-btn:hover{background:var(--text);color:var(--surface);border-color:var(--text)}
+
+/* ═══════════════════════════════════════════════════════════
+   MODAL
+═══════════════════════════════════════════════════════════ */
+.overlay{
+  display:none;position:fixed;inset:0;background:rgba(26,25,22,.48);
+  z-index:400;align-items:center;justify-content:center;padding:1rem
+}
+.overlay.open{display:flex}
+.modal{
+  background:var(--surface);border:1px solid var(--border2);border-radius:14px;
+  padding:1.75rem;width:100%;max-width:420px;position:relative;
+  animation:mup .18s ease;max-height:90vh;overflow-y:auto
+}
+@keyframes mup{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.mc{position:absolute;top:12px;right:14px;background:none;border:none;font-size:20px;line-height:1;color:var(--faint);cursor:pointer;padding:4px}
+.mc:hover{color:var(--text)}
+.modal-date{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:2px}
+.modal-title{font-family:'Lora',serif;font-size:18px;font-weight:500;margin-bottom:1.25rem}
+
+/* Form fields */
+.field{margin-bottom:.9rem}
+.field label{display:block;font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin-bottom:4px}
+.field input,.field select,.field textarea{
+  width:100%;background:var(--bg);border:1px solid var(--border2);border-radius:7px;
+  padding:8px 10px;color:var(--text);font-family:'Inter',sans-serif;
+  font-size:13px;font-weight:300;outline:none;transition:border-color .14s;resize:vertical
+}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--text)}
+.field select option{background:var(--surface)}
+.field-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+/* Type selector grid */
+.type-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:4px}
+.type-btn{
+  display:flex;flex-direction:column;align-items:center;gap:3px;
+  padding:7px 4px;border-radius:8px;border:1px solid var(--border2);
+  background:transparent;cursor:pointer;transition:all .14s;
+  font-family:'Inter',sans-serif;font-size:10px;color:var(--muted);text-align:center;line-height:1.3
+}
+.type-btn:hover{background:var(--surface2);color:var(--text)}
+.type-btn.sel{border-color:var(--text);background:var(--text);color:var(--surface)}
+.type-btn .tbi{font-size:16px;line-height:1}
+
+/* Modal actions */
+.mactions{display:flex;gap:8px;justify-content:flex-end;margin-top:1.25rem;align-items:center}
+.mactions .ml{margin-right:auto}
+.mbtn{
+  display:inline-flex;align-items:center;gap:4px;padding:7px 15px;
+  border-radius:7px;border:1px solid var(--border2);background:transparent;
+  font-family:'Inter',sans-serif;font-size:12px;color:var(--muted);cursor:pointer;transition:all .14s
+}
+.mbtn:hover{color:var(--text);border-color:var(--text)}
+.mbtn.primary{background:var(--text);color:var(--surface);border-color:var(--text);font-weight:500}
+.mbtn.primary:hover{opacity:.85}
+.mbtn.danger{color:var(--crit);border-color:#E8C0C0}
+.mbtn.danger:hover{background:var(--crit-bg)}
+
+/* Day detail list */
+.ev-list{margin-bottom:1rem}
+.ev-row{display:flex;align-items:flex-start;gap:10px;padding:10px 0;border-bottom:1px solid var(--border)}
+.ev-row:last-child{border:none}
+.ev-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-top:3px}
+.ev-body{flex:1;min-width:0}
+.ev-title{font-size:13px;line-height:1.4;display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.ev-title.done-text{text-decoration:line-through;color:var(--muted)}
+.ev-meta{font-size:11px;color:var(--muted);margin-top:2px;display:flex;gap:6px;flex-wrap:wrap}
+.ev-note{font-size:11px;color:var(--muted);margin-top:3px;font-style:italic}
+.ev-acts{display:flex;gap:5px;margin-top:6px}
+.smb{font-size:11px;padding:2px 9px;border-radius:10px;border:1px solid var(--border2);background:transparent;color:var(--muted);cursor:pointer;transition:all .12s}
+.smb:hover{color:var(--text);background:var(--surface2)}
+.smb.ok.on{color:var(--f2);border-color:var(--f2-bg);background:var(--f2-bg)}
+.smb.dng{color:var(--crit)}.smb.dng:hover{background:var(--crit-bg)}
+.type-tag{display:inline-flex;align-items:center;font-size:10px;padding:1px 7px;border-radius:10px;border:1px solid var(--border);background:var(--surface2);color:var(--muted)}
+.type-tag.post{background:#EEF6E8;color:#3A7020;border-color:#C0DCA8}
+.type-tag.lancamento{background:#FAEAEA;color:#8A1A1A;border-color:#E0AAAA}
+.type-tag.gravacao{background:#E8F0FA;color:#1A3A70;border-color:#A8C0E0}
+.type-tag.ensaio{background:#F4EAFB;color:#4A1A7A;border-color:#C8AADC}
+.type-tag.sessao{background:#FBF3E4;color:#7A4A10;border-color:#DCC080}
+.type-tag.reuniao{background:#F2F0EC;color:#5A5040;border-color:#C8C4BC}
+.type-tag.acao-fisica{background:#FAEDE8;color:#7A3010;border-color:#DCA898}
+.type-tag.compromisso{background:#F0F0F0;color:#404040;border-color:#C8C8C8}
+
+/* ═══════════════════════════════════════════════════════════
+   WEEK VIEW
+═══════════════════════════════════════════════════════════ */
+.week-section{margin-bottom:2rem}
+.week-header{font-family:'Lora',serif;font-size:14px;font-weight:500;color:var(--muted);margin-bottom:8px}
+.week-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px}
+
+/* ═══════════════════════════════════════════════════════════
+   RESPONSIVE
+═══════════════════════════════════════════════════════════ */
+@media(max-width:680px){
+  .hdr,.toolbar,.main{padding-left:1rem;padding-right:1rem}
+  .tagline,.sep{display:none}
+  .hdr{top:0}
+  .toolbar{top:56px}
+  .day{min-height:58px;padding:4px}
+  .chip{font-size:9px}
+  .type-grid{grid-template-columns:repeat(4,1fr)}
+  .field-row{grid-template-columns:1fr}
+  .login-box{margin:1rem;padding:2rem 1.5rem}
+}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════ LOADING ═══════════════ -->
+<div id="screen-loading">
+  <div class="ld-title">Sal de Maré</div>
+  <div class="ld-msg" id="ld-msg">Conectando...</div>
+  <div class="ld-bar"><div class="ld-fill"></div></div>
+</div>
+
+<!-- ═══════════════ LOGIN ═══════════════ -->
+<div id="screen-login">
+  <div class="login-box">
+    <div class="login-brand">
+      <h1>Sal de Maré</h1>
+      <p>Entre o sagrado e o profano, a Bahia.</p>
+    </div>
+    <div class="login-field">
+      <label>Senha de acesso</label>
+      <input type="password" id="pw-input" placeholder="••••••••••••••••" autocomplete="current-password">
+    </div>
+    <div class="login-err" id="pw-err"></div>
+    <button class="login-btn" id="pw-btn">Entrar</button>
+  </div>
+</div>
+
+<!-- ═══════════════ APP ═══════════════ -->
+<div id="app">
+  <header class="hdr">
+    <div class="hdr-brand">
+      <h1>Sal de Maré</h1>
+      <p>Calendário · Abril 2026 – Fevereiro 2027</p>
+    </div>
+    <div class="hdr-r">
+      <span class="tagline">Entre o sagrado e o profano, a Bahia.</span>
+      <div id="sync-dot" title="Aguardando..."></div>
+      <button class="logout-btn" id="logout-btn">Sair</button>
+    </div>
+  </header>
+
+  <div class="toolbar" id="toolbar">
+    <button class="f-btn active" data-ph="all">Todas as fases</button>
+    <button class="f-btn" data-ph="f1"><span class="f-dot" style="background:var(--f1-dot)"></span>Maresia</button>
+    <button class="f-btn" data-ph="f2"><span class="f-dot" style="background:var(--f2-dot)"></span>Processo</button>
+    <button class="f-btn" data-ph="f3"><span class="f-dot" style="background:var(--f3-dot)"></span>Reluz</button>
+    <button class="f-btn" data-ph="f4"><span class="f-dot" style="background:var(--f4-dot)"></span>Produção</button>
+    <button class="f-btn" data-ph="f5"><span class="f-dot" style="background:var(--f5-dot)"></span>Pré-lançamento</button>
+    <button class="f-btn" data-ph="f6"><span class="f-dot" style="background:var(--f6-dot)"></span>Álbum</button>
+    <button class="f-btn" data-ph="crit"><span class="f-dot" style="background:var(--crit-dot)"></span>Marcos</button>
+    <div class="sep"></div>
+    <button class="today-btn" id="today-btn"><span class="today-pulse"></span>Hoje</button>
+    <div class="vt">
+      <button class="active" data-v="month">Mês</button>
+      <button data-v="week">Semana</button>
+    </div>
+  </div>
+
+  <main class="main" id="main"></main>
+</div>
+
+<!-- ═══════════════ MODAL ═══════════════ -->
+<div class="overlay" id="overlay" onclick="if(event.target===this)CM()">
+  <div class="modal"><button class="mc" onclick="CM()">×</button><div id="mb"></div></div>
+</div>
+
+<!-- ═══════════════ FIREBASE + APP LOGIC ═══════════════ -->
+<script type="module">
+
+// ══════════════════════════════════════════════════════
+// FIREBASE CONFIG — credenciais do projeto Sal de Maré
+// ══════════════════════════════════════════════════════
+const FB = {
+  apiKey:            "AIzaSyBLRoElLlgwnxhhXNJXhlbXTv9G-LVelgE",
+  authDomain:        "calendario-sal-de-mare.firebaseapp.com",
+  projectId:         "calendario-sal-de-mare",
+  storageBucket:     "calendario-sal-de-mare.firebasestorage.app",
+  messagingSenderId: "1038299951425",
+  appId:             "1:1038299951425:web:67fff13ee4942d1ddf31c0"
+};
+
+// ══════════════════════════════════════════════════════
+// SENHA DE ACESSO
+// ══════════════════════════════════════════════════════
+const ACCESS_PASSWORD = "saldemaredaterra";
+
+// ══════════════════════════════════════════════════════
+// FIREBASE IMPORTS
+// ══════════════════════════════════════════════════════
+import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import{getAuth,signInAnonymously,onAuthStateChanged}from"https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import{getFirestore,collection,doc,setDoc,deleteDoc,onSnapshot,serverTimestamp,query,orderBy,writeBatch,getCountFromServer}from"https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const fbApp = initializeApp(FB);
+const auth  = getAuth(fbApp);
+const db    = getFirestore(fbApp);
+const COL   = "events";
+
+// ══════════════════════════════════════════════════════
+// CONSTANTS
+// ══════════════════════════════════════════════════════
+const PM = {
+  f1:{l:"F1 — Maresia",c:"var(--f1)",bg:"var(--f1-bg)",dot:"var(--f1-dot)"},
+  f2:{l:"F2 — Processo",c:"var(--f2)",bg:"var(--f2-bg)",dot:"var(--f2-dot)"},
+  f3:{l:"F3 — Reluz",c:"var(--f3)",bg:"var(--f3-bg)",dot:"var(--f3-dot)"},
+  f4:{l:"F4 — Produção",c:"var(--f4)",bg:"var(--f4-bg)",dot:"var(--f4-dot)"},
+  f5:{l:"F5 — Pré-lançamento",c:"var(--f5)",bg:"var(--f5-bg)",dot:"var(--f5-dot)"},
+  f6:{l:"F6 — Álbum",c:"var(--f6)",bg:"var(--f6-bg)",dot:"var(--f6-dot)"},
+  crit:{l:"Marco crítico",c:"var(--crit)",bg:"var(--crit-bg)",dot:"var(--crit-dot)"},
+  int:{l:"Interno",c:"var(--int)",bg:"var(--int-bg)",dot:"var(--int-dot)"},
+};
+const MDEF=[
+  {y:2026,m:3,n:"Abril 2026",ph:"f1",tg:[4,5]},
+  {y:2026,m:4,n:"Maio 2026",ph:"f1",tg:[4,5]},
+  {y:2026,m:5,n:"Junho 2026",ph:"f2",tg:[2,3]},
+  {y:2026,m:6,n:"Julho 2026",ph:"f3",tg:[4,5]},
+  {y:2026,m:7,n:"Agosto 2026",ph:"f4",tg:[1,2]},
+  {y:2026,m:8,n:"Setembro 2026",ph:"f4",tg:[1,2]},
+  {y:2026,m:9,n:"Outubro 2026",ph:"f5",tg:[4,5]},
+  {y:2026,m:10,n:"Novembro 2026",ph:"f5",tg:[4,5]},
+  {y:2026,m:11,n:"Dezembro 2026",ph:"f6",tg:[5,7]},
+  {y:2027,m:0,n:"Janeiro 2027",ph:"f6",tg:[3,4]},
+  {y:2027,m:1,n:"Fevereiro 2027",ph:"f6",tg:[3,4]},
+];
+const DPT=["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"];
+const MPT=["Janeiro","Fevereiro","Março","Abril","Maio","Junho","Julho","Agosto","Setembro","Outubro","Novembro","Dezembro"];
+const TEAM=["—","João","Conteúdo","Produção","Direção","Social","Todos"];
+const ET={
+  post:{l:"Post",ic:"📱",cp:true},
+  lancamento:{l:"Lançamento",ic:"🚀",cp:true},
+  gravacao:{l:"Gravação",ic:"🎙",cp:false},
+  ensaio:{l:"Ensaio",ic:"🥁",cp:false},
+  sessao:{l:"Sessão",ic:"🎵",cp:false},
+  reuniao:{l:"Reunião",ic:"🤝",cp:false},
+  "acao-fisica":{l:"Ação física",ic:"📍",cp:false},
+  compromisso:{l:"Compromisso",ic:"📌",cp:false},
+};
+
+// ══════════════════════════════════════════════════════
+// SEED DATA — eventos pré-definidos do plano
+// IDs determinísticos (slug-based) = zero duplicação
+// ══════════════════════════════════════════════════════
+const SEED=[
+  {id:"2026-04-17-teasers-s0",dk:"2026-04-17",p:"f1",tp:"post",t:"Teasers sensoriais — semana 0",r:"Conteúdo",done:false,note:""},
+  {id:"2026-04-18-teaser-frag",dk:"2026-04-18",p:"f1",tp:"post",t:"Teaser: fragmento visual",r:"Conteúdo",done:false,note:""},
+  {id:"2026-04-20-teaser-textura",dk:"2026-04-20",p:"f1",tp:"post",t:"Teaser: textura + instrumento",r:"Conteúdo",done:false,note:""},
+  {id:"2026-04-22-camera-amigo",dk:"2026-04-22",p:"f1",tp:"post",t:"Conexão: câmera amigo da banda",r:"Conteúdo",done:false,note:""},
+  {id:"2026-04-24-dump-foto",dk:"2026-04-24",p:"f1",tp:"post",t:"Dump fotográfico do processo",r:"Conteúdo",done:false,note:""},
+  {id:"2026-04-26-versao-minimal",dk:"2026-04-26",p:"f1",tp:"gravacao",t:"Versão minimalista — voz + percussão",r:"Produção",done:false,note:""},
+  {id:"2026-04-28-processo-criativo",dk:"2026-04-28",p:"f1",tp:"post",t:"Processo criativo: tentativa e erro",r:"Conteúdo",done:false,note:""},
+  {id:"2026-05-01-previa-cdb",dk:"2026-05-01",p:"f1",tp:"post",t:"Prévia — Coração de Bola",r:"Conteúdo",done:false,note:""},
+  {id:"2026-05-03-lanc-cdb",dk:"2026-05-03",p:"crit",tp:"lancamento",t:"LANÇAMENTO — Coração de Bola",r:"Todos",done:false,note:"Às 6h da manhã"},
+  {id:"2026-05-05-post-lanc",dk:"2026-05-05",p:"f1",tp:"post",t:"Post lançamento completo",r:"Social",done:false,note:""},
+  {id:"2026-05-06-bastidor-va",dk:"2026-05-06",p:"f1",tp:"post",t:"Bastidor + processo — Vumbora Amar",r:"Conteúdo",done:false,note:""},
+  {id:"2026-05-08-previa-va",dk:"2026-05-08",p:"f1",tp:"post",t:"Prévia — Vumbora Amar",r:"Conteúdo",done:false,note:""},
+  {id:"2026-05-10-lanc-va",dk:"2026-05-10",p:"crit",tp:"lancamento",t:"LANÇAMENTO — Vumbora Amar",r:"Todos",done:false,note:"Às 6h da manhã"},
+  {id:"2026-05-13-vem-ambiente",dk:"2026-05-13",p:"f1",tp:"post",t:"Vem — conteúdo de ambiente",r:"Conteúdo",done:false,note:""},
+  {id:"2026-05-15-vem-emocional",dk:"2026-05-15",p:"f1",tp:"post",t:"Vem — identidade emocional",r:"Conteúdo",done:false,note:""},
+  {id:"2026-05-17-lanc-vem",dk:"2026-05-17",p:"crit",tp:"lancamento",t:"LANÇAMENTO — Vem",r:"Todos",done:false,note:"Às 6h da manhã"},
+  {id:"2026-05-20-encerrep",dk:"2026-05-20",p:"f1",tp:"post",t:"Encerramento EP — desaceleração",r:"Direção",done:false,note:""},
+  {id:"2026-05-21-bastidores-ep",dk:"2026-05-21",p:"f1",tp:"post",t:"Bastidores — recompensa pra quem acompanhou",r:"Conteúdo",done:false,note:""},
+  {id:"2026-05-23-lanc-jatopo",dk:"2026-05-23",p:"crit",tp:"lancamento",t:"LANÇAMENTO — Já é + Topo do Mundo",r:"Todos",done:false,note:"Às 6h da manhã"},
+  {id:"2026-05-24-audiovisual",dk:"2026-05-24",p:"f1",tp:"gravacao",t:"Audiovisual completo",r:"Produção",done:false,note:""},
+  {id:"2026-05-25-minidoc",dk:"2026-05-25",p:"f1",tp:"post",t:"Mini doc narrativo do EP",r:"Direção",done:false,note:""},
+  {id:"2026-05-26-preprod",dk:"2026-05-26",p:"int",tp:"compromisso",t:"Início pré-produção do álbum",r:"João",done:false,note:""},
+  {id:"2026-05-28-reluz-ativa",dk:"2026-05-28",p:"int",tp:"sessao",t:"Composição Reluz — ativa",r:"João",done:false,note:""},
+  {id:"2026-06-01-comp-s1",dk:"2026-06-01",p:"f2",tp:"sessao",t:"Composição álbum — sessão 1",r:"João",done:false,note:"Mínimo 2 sessões/semana"},
+  {id:"2026-06-03-saojoao",dk:"2026-06-03",p:"f2",tp:"post",t:"Conteúdo orgânico São João",r:"Conteúdo",done:false,note:""},
+  {id:"2026-06-08-comp-s2",dk:"2026-06-08",p:"f2",tp:"sessao",t:"Composição álbum — sessão 2",r:"João",done:false,note:""},
+  {id:"2026-06-10-arranjos-test",dk:"2026-06-10",p:"f2",tp:"ensaio",t:"Testes de arranjo das faixas",r:"Produção",done:false,note:""},
+  {id:"2026-06-13-backing-reluz",dk:"2026-06-13",p:"int",tp:"compromisso",t:"Fechar backing vocal Reluz",r:"João",done:false,note:""},
+  {id:"2026-06-15-comp-s3",dk:"2026-06-15",p:"f2",tp:"sessao",t:"Composição — sessão 3",r:"João",done:false,note:""},
+  {id:"2026-06-17-humanizacao",dk:"2026-06-17",p:"f2",tp:"post",t:"Post humanização — quem é a banda",r:"Conteúdo",done:false,note:""},
+  {id:"2026-06-20-trompetista",dk:"2026-06-20",p:"int",tp:"compromisso",t:"Confirmar trompetista + mixer baiano",r:"João",done:false,note:""},
+  {id:"2026-06-22-comp-s4",dk:"2026-06-22",p:"f2",tp:"sessao",t:"Composição — sessão 4",r:"João",done:false,note:""},
+  {id:"2026-06-24-arranjos-fecho",dk:"2026-06-24",p:"f2",tp:"ensaio",t:"Testes de arranjo — fechamento",r:"Produção",done:false,note:""},
+  {id:"2026-06-27-repertorio",dk:"2026-06-27",p:"int",tp:"compromisso",t:"Fechar repertório completo do álbum",r:"João",done:false,note:""},
+  {id:"2026-06-29-financeiro",dk:"2026-06-29",p:"int",tp:"reuniao",t:"Planejamento financeiro da gravação",r:"João",done:false,note:""},
+  {id:"2026-07-04-grav-ritmica",dk:"2026-07-04",p:"f3",tp:"gravacao",t:"Gravação: base rítmica",r:"Produção",done:false,note:"Hierarquia — ver doc"},
+  {id:"2026-07-05-grav-bateria",dk:"2026-07-05",p:"f3",tp:"gravacao",t:"Gravação: bateria",r:"Produção",done:false,note:""},
+  {id:"2026-07-06-grav-baixo",dk:"2026-07-06",p:"f3",tp:"gravacao",t:"Gravação: baixo + harmonia",r:"Produção",done:false,note:""},
+  {id:"2026-07-07-grav-voz",dk:"2026-07-07",p:"f3",tp:"gravacao",t:"Gravação: voz principal",r:"João",done:false,note:""},
+  {id:"2026-07-08-grav-backing",dk:"2026-07-08",p:"f3",tp:"gravacao",t:"Gravação: backing vocal + sopros",r:"Produção",done:false,note:""},
+  {id:"2026-07-09-grav-texturas",dk:"2026-07-09",p:"f3",tp:"gravacao",t:"Gravação: texturas + detalhes",r:"Produção",done:false,note:""},
+  {id:"2026-07-12-id-visual-reluz",dk:"2026-07-12",p:"int",tp:"compromisso",t:"Identidade visual Reluz — definição",r:"Direção",done:false,note:""},
+  {id:"2026-07-15-video-lirico",dk:"2026-07-15",p:"f3",tp:"gravacao",t:"Vídeo lírico — gravação em Salvador",r:"Conteúdo",done:false,note:""},
+  {id:"2026-07-18-post-silencioso",dk:"2026-07-18",p:"f3",tp:"post",t:"Post silencioso — data sem contexto",r:"Social",done:false,note:""},
+  {id:"2026-07-19-fragmento-7s",dk:"2026-07-19",p:"f3",tp:"post",t:"Fragmento 7s — às 6h da manhã",r:"Social",done:false,note:""},
+  {id:"2026-07-20-lanc-reluz",dk:"2026-07-20",p:"crit",tp:"lancamento",t:"LANÇAMENTO — Reluz · às 6h",r:"Todos",done:false,note:"Hora da maré."},
+  {id:"2026-07-21-stories-reluz",dk:"2026-07-21",p:"f3",tp:"post",t:"Stories: história real de como nasceu",r:"João",done:false,note:""},
+  {id:"2026-07-23-percussao-post",dk:"2026-07-23",p:"f3",tp:"post",t:"Percussão isolada — post derivado",r:"Conteúdo",done:false,note:""},
+  {id:"2026-07-25-onde-ouviu",dk:"2026-07-25",p:"f3",tp:"post",t:"Onde você ouviu pela 1ª vez? — stories",r:"Social",done:false,note:""},
+  {id:"2026-07-27-compilado",dk:"2026-07-27",p:"f3",tp:"post",t:"Compilado das respostas reais",r:"Social",done:false,note:""},
+  {id:"2026-07-29-versao-vivo",dk:"2026-07-29",p:"f3",tp:"post",t:"Versão ao vivo simples",r:"Conteúdo",done:false,note:""},
+  {id:"2026-08-03-bl1d1",dk:"2026-08-03",p:"f4",tp:"gravacao",t:"Gravação bloco 1 — dia 1",r:"Produção",done:false,note:""},
+  {id:"2026-08-04-bl1d2",dk:"2026-08-04",p:"f4",tp:"gravacao",t:"Gravação bloco 1 — dia 2",r:"Produção",done:false,note:""},
+  {id:"2026-08-05-bl1d3",dk:"2026-08-05",p:"f4",tp:"gravacao",t:"Gravação bloco 1 — dia 3",r:"Produção",done:false,note:""},
+  {id:"2026-08-08-post-bastidor1",dk:"2026-08-08",p:"f4",tp:"post",t:"Post bastidor estúdio",r:"Conteúdo",done:false,note:""},
+  {id:"2026-08-10-bl2d1",dk:"2026-08-10",p:"f4",tp:"gravacao",t:"Gravação bloco 2 — dia 1",r:"Produção",done:false,note:""},
+  {id:"2026-08-11-bl2d2",dk:"2026-08-11",p:"f4",tp:"gravacao",t:"Gravação bloco 2 — dia 2",r:"Produção",done:false,note:""},
+  {id:"2026-08-12-bl2d3",dk:"2026-08-12",p:"f4",tp:"gravacao",t:"Gravação bloco 2 — dia 3",r:"Produção",done:false,note:""},
+  {id:"2026-08-15-post-processo1",dk:"2026-08-15",p:"f4",tp:"post",t:"Post processo real",r:"Conteúdo",done:false,note:""},
+  {id:"2026-08-17-bl3d1",dk:"2026-08-17",p:"f4",tp:"gravacao",t:"Gravação bloco 3 — dia 1",r:"Produção",done:false,note:""},
+  {id:"2026-08-18-bl3d2",dk:"2026-08-18",p:"f4",tp:"gravacao",t:"Gravação bloco 3 — dia 2",r:"Produção",done:false,note:""},
+  {id:"2026-08-19-bl3d3",dk:"2026-08-19",p:"f4",tp:"gravacao",t:"Gravação bloco 3 — dia 3",r:"Produção",done:false,note:""},
+  {id:"2026-08-22-capa-album",dk:"2026-08-22",p:"int",tp:"compromisso",t:"Capa do álbum — desenvolvimento",r:"Direção",done:false,note:""},
+  {id:"2026-08-24-post-bastidor2",dk:"2026-08-24",p:"f4",tp:"post",t:"Post bastidor",r:"Conteúdo",done:false,note:""},
+  {id:"2026-08-26-bl4d1",dk:"2026-08-26",p:"f4",tp:"gravacao",t:"Gravação bloco 4 — dia 1",r:"Produção",done:false,note:""},
+  {id:"2026-08-27-bl4d2",dk:"2026-08-27",p:"f4",tp:"gravacao",t:"Gravação bloco 4 — dia 2",r:"Produção",done:false,note:""},
+  {id:"2026-08-28-bl4d3",dk:"2026-08-28",p:"f4",tp:"gravacao",t:"Gravação bloco 4 — dia 3",r:"Produção",done:false,note:""},
+  {id:"2026-09-02-bl5d1",dk:"2026-09-02",p:"f4",tp:"gravacao",t:"Gravação bloco 5 — dia 1",r:"Produção",done:false,note:""},
+  {id:"2026-09-03-bl5d2",dk:"2026-09-03",p:"f4",tp:"gravacao",t:"Gravação bloco 5 — dia 2",r:"Produção",done:false,note:""},
+  {id:"2026-09-04-bl5d3",dk:"2026-09-04",p:"f4",tp:"gravacao",t:"Gravação bloco 5 — dia 3",r:"Produção",done:false,note:""},
+  {id:"2026-09-07-post-grav",dk:"2026-09-07",p:"f4",tp:"post",t:"Post processo de gravação",r:"Conteúdo",done:false,note:""},
+  {id:"2026-09-09-bl6d1",dk:"2026-09-09",p:"f4",tp:"gravacao",t:"Gravação bloco 6 — dia 1",r:"Produção",done:false,note:""},
+  {id:"2026-09-10-bl6d2",dk:"2026-09-10",p:"f4",tp:"gravacao",t:"Gravação bloco 6 — dia 2",r:"Produção",done:false,note:""},
+  {id:"2026-09-11-bl6d3",dk:"2026-09-11",p:"f4",tp:"gravacao",t:"Gravação bloco 6 — dia 3",r:"Produção",done:false,note:""},
+  {id:"2026-09-14-mix-inicio",dk:"2026-09-14",p:"int",tp:"sessao",t:"Mixagem — início",r:"Produção",done:false,note:""},
+  {id:"2026-09-16-post-final-grav",dk:"2026-09-16",p:"f4",tp:"post",t:"Post bastidor final de gravação",r:"Conteúdo",done:false,note:""},
+  {id:"2026-09-21-mix-master",dk:"2026-09-21",p:"int",tp:"sessao",t:"Mixagem + masterização em andamento",r:"Produção",done:false,note:""},
+  {id:"2026-09-28-master-entregue",dk:"2026-09-28",p:"int",tp:"compromisso",t:"Álbum entregue para masterização",r:"João",done:false,note:""},
+  {id:"2026-10-01-era-sp-ativa",dk:"2026-10-01",p:"f5",tp:"compromisso",t:"Era Sagrado e Profano — ativa",r:"Direção",done:false,note:""},
+  {id:"2026-10-03-sinal-visual",dk:"2026-10-03",p:"f5",tp:"post",t:"Sinal visual da era — grid muda",r:"Social",done:false,note:""},
+  {id:"2026-10-05-frase-ancora",dk:"2026-10-05",p:"f5",tp:"post",t:"Frase-âncora começa a circular",r:"Social",done:false,note:""},
+  {id:"2026-10-07-cartazes-1",dk:"2026-10-07",p:"f5",tp:"acao-fisica",t:"Cartazes Salvador — 1ª rodada",r:"Produção",done:false,note:""},
+  {id:"2026-10-10-teaser-s1-48h",dk:"2026-10-10",p:"f5",tp:"post",t:"Teaser Single 1 — 48h antes",r:"Social",done:false,note:""},
+  {id:"2026-10-11-frag-s1",dk:"2026-10-11",p:"f5",tp:"post",t:"Fragmento 7s — 6h manhã",r:"Social",done:false,note:""},
+  {id:"2026-10-12-lanc-s1",dk:"2026-10-12",p:"crit",tp:"lancamento",t:"LANÇAMENTO — Single 1 · às 6h",r:"Todos",done:false,note:"Mesma estrutura da Reluz"},
+  {id:"2026-10-14-stories-s1",dk:"2026-10-14",p:"f5",tp:"post",t:"Stories + bastidor do Single 1",r:"Conteúdo",done:false,note:""},
+  {id:"2026-10-17-compilado-s1",dk:"2026-10-17",p:"f5",tp:"post",t:"Compilado respostas Single 1",r:"Social",done:false,note:""},
+  {id:"2026-10-19-rua-salvador",dk:"2026-10-19",p:"f5",tp:"post",t:"Conteúdo de rua — Salvador vivo",r:"Conteúdo",done:false,note:""},
+  {id:"2026-10-21-obj-fisico-prod",dk:"2026-10-21",p:"int",tp:"compromisso",t:"Objeto físico da era — produção",r:"Direção",done:false,note:""},
+  {id:"2026-10-24-teasers-paleta",dk:"2026-10-24",p:"f5",tp:"post",t:"Teasers paleta + símbolo do álbum",r:"Social",done:false,note:""},
+  {id:"2026-10-28-acoes-culturais",dk:"2026-10-28",p:"f5",tp:"acao-fisica",t:"Ações espaços culturais Salvador",r:"Direção",done:false,note:""},
+  {id:"2026-11-01-sensorial",dk:"2026-11-01",p:"f5",tp:"post",t:"Conteúdo sensorial intenso",r:"Conteúdo",done:false,note:""},
+  {id:"2026-11-04-teaser-s2-48h",dk:"2026-11-04",p:"f5",tp:"post",t:"Teaser Single 2 — 48h antes",r:"Social",done:false,note:""},
+  {id:"2026-11-05-frag-s2",dk:"2026-11-05",p:"f5",tp:"post",t:"Fragmento 7s — 6h manhã",r:"Social",done:false,note:""},
+  {id:"2026-11-06-lanc-s2",dk:"2026-11-06",p:"crit",tp:"lancamento",t:"LANÇAMENTO — Single 2 · às 6h",r:"Todos",done:false,note:""},
+  {id:"2026-11-08-stories-s2",dk:"2026-11-08",p:"f5",tp:"post",t:"Stories narrativa Single 2",r:"João",done:false,note:""},
+  {id:"2026-11-11-compilado-s2",dk:"2026-11-11",p:"f5",tp:"post",t:"Compilado respostas Single 2",r:"Social",done:false,note:""},
+  {id:"2026-11-14-anuncio-album",dk:"2026-11-14",p:"crit",tp:"lancamento",t:"ANÚNCIO OFICIAL — data do álbum",r:"Todos",done:false,note:"Só anuncia quando 100% confirmado"},
+  {id:"2026-11-16-cartazes-2",dk:"2026-11-16",p:"f5",tp:"acao-fisica",t:"Cartazes Salvador — 2ª rodada",r:"Produção",done:false,note:""},
+  {id:"2026-11-21-escuta-prep",dk:"2026-11-21",p:"int",tp:"reuniao",t:"Escuta coletiva — preparação",r:"Direção",done:false,note:""},
+  {id:"2026-11-23-manifesto-prod",dk:"2026-11-23",p:"int",tp:"gravacao",t:"Vídeo-manifesto — produção",r:"Direção",done:false,note:""},
+  {id:"2026-11-25-obj-fisico-dist",dk:"2026-11-25",p:"int",tp:"acao-fisica",t:"Objeto físico da era — distribuição",r:"Produção",done:false,note:""},
+  {id:"2026-11-28-ativacoes",dk:"2026-11-28",p:"f5",tp:"acao-fisica",t:"Ativações festas + espaços culturais",r:"Direção",done:false,note:""},
+  {id:"2026-12-05-escuta-presencial",dk:"2026-12-05",p:"f6",tp:"acao-fisica",t:"Escuta coletiva presencial em Salvador",r:"Direção",done:false,note:""},
+  {id:"2026-12-08-manifesto-ar",dk:"2026-12-08",p:"f6",tp:"post",t:"Vídeo-manifesto no ar",r:"Social",done:false,note:""},
+  {id:"2026-12-10-compilado-pub",dk:"2026-12-10",p:"f6",tp:"post",t:"Compilado do público — publicado",r:"Social",done:false,note:""},
+  {id:"2026-12-12-lanc-album",dk:"2026-12-12",p:"crit",tp:"lancamento",t:"LANÇAMENTO DO ÁLBUM · às 6h",r:"Todos",done:false,note:"O momento. Tudo está pronto."},
+  {id:"2026-12-13-live-escuta",dk:"2026-12-13",p:"f6",tp:"acao-fisica",t:"Live de escuta coletiva online",r:"Todos",done:false,note:""},
+  {id:"2026-12-14-posts-semana",dk:"2026-12-14",p:"f6",tp:"post",t:"Posts múltiplos — semana do álbum",r:"Social",done:false,note:""},
+  {id:"2026-12-15-show-lanc",dk:"2026-12-15",p:"crit",tp:"acao-fisica",t:"SHOW DE LANÇAMENTO",r:"Todos",done:false,note:""},
+  {id:"2026-12-16-posts-diarios",dk:"2026-12-16",p:"f6",tp:"post",t:"Posts diários — identidade preservada",r:"Social",done:false,note:""},
+  {id:"2026-12-21-serie-faixas",dk:"2026-12-21",p:"f6",tp:"post",t:"Série por faixas — início",r:"Conteúdo",done:false,note:""},
+  {id:"2026-12-23-f1-voltar",dk:"2026-12-23",p:"f6",tp:"post",t:"Faixa 1 — Voltar pra Lá: história",r:"João",done:false,note:""},
+  {id:"2026-12-26-f2-valente",dk:"2026-12-26",p:"f6",tp:"post",t:"Faixa 2 — Valente: história",r:"João",done:false,note:""},
+  {id:"2026-12-28-show-editado",dk:"2026-12-28",p:"f6",tp:"post",t:"Show editado com estética da era",r:"Conteúdo",done:false,note:""},
+  {id:"2027-01-03-f3-naodeixe",dk:"2027-01-03",p:"f6",tp:"post",t:"Faixa 3 — Não Me Deixe: história",r:"João",done:false,note:""},
+  {id:"2027-01-07-f4-convencer",dk:"2027-01-07",p:"f6",tp:"post",t:"Faixa 4 — Convencer: história",r:"João",done:false,note:""},
+  {id:"2027-01-10-eng-versoes",dk:"2027-01-10",p:"f6",tp:"post",t:"Engajamento versões do público",r:"Social",done:false,note:""},
+  {id:"2027-01-12-f5-sovoce",dk:"2027-01-12",p:"f6",tp:"post",t:"Faixa 5 — Só Você: história",r:"João",done:false,note:""},
+  {id:"2027-01-17-f6-lua",dk:"2027-01-17",p:"f6",tp:"post",t:"Faixa 6 — Lua: história",r:"João",done:false,note:""},
+  {id:"2027-01-21-f7-feitico",dk:"2027-01-21",p:"f6",tp:"post",t:"Faixa 7 — Feitiço: história",r:"João",done:false,note:""},
+  {id:"2027-01-24-show-era",dk:"2027-01-24",p:"f6",tp:"post",t:"Show editado — era consolidada",r:"Conteúdo",done:false,note:""},
+  {id:"2027-01-31-latam",dk:"2027-01-31",p:"f6",tp:"compromisso",t:"América Latina — expansão ativa",r:"Direção",done:false,note:""},
+  {id:"2027-02-07-serie-final",dk:"2027-02-07",p:"f6",tp:"post",t:"Série final de faixas",r:"João",done:false,note:""},
+  {id:"2027-02-14-carnaval",dk:"2027-02-14",p:"f6",tp:"acao-fisica",t:"Show carnaval — era viva",r:"Todos",done:false,note:""},
+  {id:"2027-02-22-comunidade",dk:"2027-02-22",p:"f6",tp:"compromisso",t:"Comunidade consolidada",r:"Direção",done:false,note:""},
+];
+
+// ══════════════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════════════
+let EVS={}, UID=null, curFilter="all", viewMode="month", firstSnap=true, loggedIn=false;
+const today = new Date();
+
+// ══════════════════════════════════════════════════════
+// HELPERS
+// ══════════════════════════════════════════════════════
+const pad=n=>String(n).padStart(2,"0");
+const fmtK=(y,m,d)=>`${y}-${pad(m+1)}-${pad(d)}`;
+const kLbl=k=>{const[y,m,d]=k.split("-");return`${parseInt(d)} de ${MPT[parseInt(m)-1]}, ${y}`};
+const nearDL=k=>{const d=(new Date(k+"T00:00:00")-today)/864e5;return d>=0&&d<=3};
+const $=id=>document.getElementById(id);
+const OV=()=>$("overlay").classList.add("open");
+const CM=()=>$("overlay").classList.remove("open");
+window.CM=CM;
+const setLdMsg=t=>{const e=$("ld-msg");if(e)e.textContent=t};
+const setSyn=(cls,title)=>{const d=$("sync-dot");if(d){d.className=cls;d.title=title}};
+const hideLd=()=>{const e=$("screen-loading");if(e){e.classList.add("out");setTimeout(()=>e.remove(),600)}};
+
+// ══════════════════════════════════════════════════════
+// LOGIN SYSTEM
+// ══════════════════════════════════════════════════════
+const SESSION_KEY="sdm_session";
+
+function checkSession(){
+  return sessionStorage.getItem(SESSION_KEY)==="ok";
+}
+function setSession(){
+  sessionStorage.setItem(SESSION_KEY,"ok");
+}
+function clearSession(){
+  sessionStorage.removeItem(SESSION_KEY);
+}
+
+function showLogin(){
+  $("screen-login").classList.add("show");
+  setTimeout(()=>$("pw-input").focus(),100);
+}
+function showApp(){
+  loggedIn=true;
+  $("screen-login").classList.remove("show");
+  $("app").classList.add("show");
+}
+
+function tryLogin(){
+  const pw=$("pw-input").value;
+  if(pw===ACCESS_PASSWORD){
+    setSession();
+    $("pw-err").textContent="";
+    showApp();
+    bootFirebase();
+  } else {
+    $("pw-err").textContent="Senha incorreta. Tente novamente.";
+    $("pw-input").value="";
+    $("pw-input").focus();
+  }
+}
+
+// Login bindings
+$("pw-btn").addEventListener("click",tryLogin);
+$("pw-input").addEventListener("keydown",e=>{if(e.key==="Enter")tryLogin()});
+$("logout-btn").addEventListener("click",()=>{
+  clearSession();
+  location.reload();
+});
+
+// ══════════════════════════════════════════════════════
+// FIREBASE OPS
+// ══════════════════════════════════════════════════════
+async function dbSave(dk,ev){
+  // deterministic ID from slug prevents duplicates on save
+  const id=ev._id||(ev.id)||`${dk}_${crypto.randomUUID()}`;
+  const data={
+    id,dk,
+    p:ev.p||"f1",t:ev.t||"",tp:ev.tp||"post",
+    r:ev.r||"—",done:!!ev.done,note:ev.note||"",
+    updatedBy:UID,updatedAt:serverTimestamp()
+  };
+  if(!ev._id&&!ev.id){
+    // new event
+    data.createdBy=UID;
+    data.createdAt=serverTimestamp();
+  }
+  await setDoc(doc(db,COL,id),data,{merge:true});
+  return id;
+}
+async function dbDel(id){await deleteDoc(doc(db,COL,id))}
+async function dbToggle(id,done){
+  await setDoc(doc(db,COL,id),{done,updatedBy:UID,updatedAt:serverTimestamp()},{merge:true});
+}
+window.dbDel=dbDel;
+window.dbToggle=dbToggle;
+
+// ══════════════════════════════════════════════════════
+// SEED — IDs determinísticos = impossível duplicar
+// Usa getCountFromServer para só rodar se banco vazio
+// ══════════════════════════════════════════════════════
+async function runSeed(){
+  // Check if collection already has data
+  const col=collection(db,COL);
+  const snap=await getCountFromServer(col);
+  const count=snap.data().count;
+  if(count>0){
+    console.log(`[SDM] Banco já tem ${count} eventos. Seed ignorado.`);
+    return;
+  }
+  setLdMsg(`Configurando ${SEED.length} eventos...`);
+  console.log("[SDM] Banco vazio. Rodando seed...");
+  const BS=20;
+  for(let i=0;i<SEED.length;i+=BS){
+    const batch=writeBatch(db);
+    SEED.slice(i,i+BS).forEach(e=>{
+      batch.set(doc(db,COL,e.id),{
+        id:e.id,dk:e.dk,p:e.p,t:e.t,tp:e.tp,r:e.r,
+        done:false,note:e.note||"",
+        createdBy:UID,updatedBy:UID,
+        createdAt:serverTimestamp(),updatedAt:serverTimestamp()
+      });
+    });
+    await batch.commit();
+    setLdMsg(`Configurando eventos... ${Math.min(i+BS,SEED.length)}/${SEED.length}`);
+  }
+  console.log("[SDM] Seed concluído.");
+}
+
+// ══════════════════════════════════════════════════════
+// REALTIME LISTENER
+// ══════════════════════════════════════════════════════
+function subscribe(){
+  const q=query(collection(db,COL),orderBy("dk"),orderBy("createdAt"));
+  setSyn("connecting","Conectando...");
+  return onSnapshot(q,snap=>{
+    const evs={};
+    snap.forEach(d=>{
+      const e=d.data();
+      if(!evs[e.dk])evs[e.dk]=[];
+      evs[e.dk].push({
+        _id:d.id,
+        p:e.p||"f1",t:e.t||"",tp:e.tp||"post",
+        r:e.r||"—",done:!!e.done,note:e.note||""
+      });
+    });
+    EVS=evs;
+    buildAll();
+    setSyn("","Sincronizado");
+    if(firstSnap){firstSnap=false;hideLd()}
+  },err=>{
+    console.error("[SDM] Firestore err:",err);
+    setSyn("error","Erro: "+err.code);
+    hideLd();
+  });
+}
+
+// ══════════════════════════════════════════════════════
+// BOOT
+// ══════════════════════════════════════════════════════
+async function bootFirebase(){
+  setLdMsg("Autenticando...");
+  onAuthStateChanged(auth,async user=>{
+    if(!user){
+      const{user:u}=await signInAnonymously(auth);
+      UID=u.uid;
+    } else {
+      UID=user.uid;
+    }
+    setLdMsg("Carregando calendário...");
+    // Seed first (checks count, so safe to call always)
+    await runSeed().catch(e=>console.warn("[SDM] Seed warn:",e));
+    // Then subscribe
+    subscribe();
+  });
+}
+
+// Safety timeout: always hide loading after 10s
+setTimeout(hideLd,10000);
+
+// ══════════════════════════════════════════════════════
+// BOOT GATE — check session first
+// ══════════════════════════════════════════════════════
+if(checkSession()){
+  showApp();
+  bootFirebase();
+} else {
+  hideLd();
+  showLogin();
+}
+
+// ══════════════════════════════════════════════════════
+// RENDER
+// ══════════════════════════════════════════════════════
+function buildAll(){
+  if(!loggedIn)return;
+  const C=$("main");C.innerHTML="";
+  if(viewMode==="week"){buildWeek(C);applyFilter(curFilter,false);return}
+  let prev=null;
+  MDEF.forEach(({y,m,n,ph,tg})=>{
+    const p=PM[ph];
+    if(ph!==prev){
+      const d=document.createElement("div");d.className="ph-div";
+      d.innerHTML=`<div class="ph-line"></div><div class="ph-lbl" style="color:${p.c}">${p.l}</div><div class="ph-line"></div>`;
+      C.appendChild(d);prev=ph;
+    }
+    const bl=document.createElement("div");bl.className="month-block";bl.dataset.ph=ph;bl.id=`m-${y}-${m}`;
+    // stats
+    const dim=new Date(y,m+1,0).getDate(),wks=Math.ceil(dim/7);
+    let tp=0,ot=0;
+    for(let d=1;d<=dim;d++)(EVS[fmtK(y,m,d)]||[]).forEach(e=>ET[e.tp]?.cp?tp++:ot++);
+    const ppw=wks>0?(tp/wks).toFixed(1):"0";
+    bl.innerHTML=`<div class="month-head">
+      <div><span class="month-name">${n}</span><span class="phase-badge" style="color:${p.c};background:${p.bg};border:1px solid ${p.dot}22">${p.l}</span></div>
+      <span class="month-stats"><b>${ppw}</b> posts/sem · meta:${tg[0]}–${tg[1]}</span>
+    </div>`;
+    const cal=document.createElement("div");cal.className="cal";
+    DPT.forEach(d=>{cal.innerHTML+=`<div class="dow">${d}</div>`});
+    const cells=[];
+    for(let i=0;i<new Date(y,m,1).getDay();i++)cells.push(null);
+    for(let d=1;d<=dim;d++)cells.push(d);
+    let wc=[],ws=null;
+    cells.forEach((d,idx)=>{
+      if(idx%7===0){if(wc.length&&ws!==null)appendWeek(cal,wc,tg);wc=[];ws=d}
+      if(d===null)wc.push(null);
+      else{const k=fmtK(y,m,d);wc.push({d,k,evs:EVS[k]||[],isT:today.getFullYear()===y&&today.getMonth()===m&&today.getDate()===d})}
+      if(idx===cells.length-1){while(wc.length<7)wc.push(null);appendWeek(cal,wc,tg)}
+    });
+    bl.appendChild(cal);C.appendChild(bl);
+  });
+  applyFilter(curFilter,false);
+}
+
+function appendWeek(cal,wc,tg){
+  let rp=0,ot=0;
+  wc.forEach(c=>{if(!c)return;(EVS[c.k]||[]).forEach(e=>ET[e.tp]?.cp?rp++:ot++)});
+  if(wc.some(c=>c)&&(rp>0||ot>0)){
+    const r=document.createElement("div");r.className="wrow";
+    let h="";
+    if(rp>0)h+=`<span class="wpill posts ${rp<tg[0]?"warn":"ok"}">${rp} post${rp!==1?"s":""}</span>`;
+    if(ot>0)h+=`<span class="wpill outros">${ot} outro${ot!==1?"s":""}</span>`;
+    r.innerHTML=h;cal.appendChild(r);
+  }
+  wc.forEach(cell=>{
+    const el=document.createElement("div");
+    if(!cell){el.className="day empty";cal.appendChild(el);return}
+    const{d,k,evs,isT}=cell;
+    el.className="day"+(isT?" today":"")+(evs.length?" has-ev":"");
+    el.dataset.k=k;el.dataset.lb=kLbl(k);
+    if(evs.some(e=>e.p==="crit")&&nearDL(k)){const w=document.createElement("div");w.className="dead-warn";el.appendChild(w)}
+    const dn=document.createElement("div");dn.className="day-num";dn.textContent=d;el.appendChild(dn);
+    evs.forEach(e=>el.appendChild(mkChip(e,k)));
+    const ab=document.createElement("button");ab.className="add-btn";ab.textContent="+";ab.title="Adicionar evento";
+    ab.addEventListener("click",ev=>{ev.stopPropagation();openAdd(k,el.dataset.lb)});
+    el.appendChild(ab);
+    if(evs.length)el.addEventListener("click",()=>openDay(k,el.dataset.lb));
+    cal.appendChild(el);
+  });
+}
+
+function mkChip(e,k){
+  const tp=e.tp||"post",tm=ET[tp]||ET.post;
+  const c=document.createElement("div");
+  c.className=`chip p-${e.p}`+(e.done?" done":"")+(nearDL(k)&&e.p==="crit"?" near":"");
+  c.innerHTML=`<span class="cdot" style="background:${PM[e.p]?.dot||"var(--int-dot)"}"></span><span class="ct">${e.t}</span><span class="cic ${tp}" title="${tm.l}">${tm.ic}</span><span class="cck"><svg viewBox="0 0 8 8" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="1,4 3,6 7,2"/></svg></span>`;
+  c.querySelector(".cck").addEventListener("click",ev=>{ev.stopPropagation();dbToggle(e._id,!e.done)});
+  c.addEventListener("click",ev=>{ev.stopPropagation();openEdit(e,k)});
+  return c;
+}
+
+function buildWeek(C){
+  const mon=new Date(today);mon.setDate(today.getDate()-(today.getDay()||7)+1);
+  for(let w=0;w<8;w++){
+    const ws=new Date(mon);ws.setDate(mon.getDate()+w*7);
+    const sec=document.createElement("div");sec.className="week-section";
+    sec.innerHTML=`<div class="week-header">Semana de ${ws.toLocaleDateString("pt-BR",{day:"numeric",month:"long",year:"numeric"})}</div>`;
+    const gr=document.createElement("div");gr.className="week-grid";
+    DPT.forEach(d=>{gr.innerHTML+=`<div class="dow">${d}</div>`});
+    for(let d=0;d<7;d++){
+      const dt=new Date(ws);dt.setDate(ws.getDate()+d);
+      const k=`${dt.getFullYear()}-${pad(dt.getMonth()+1)}-${pad(dt.getDate())}`;
+      const evs=EVS[k]||[];
+      const cl=document.createElement("div");
+      cl.className="day"+(dt.toDateString()===today.toDateString()?" today":"")+(evs.length?" has-ev":"");
+      cl.style.minHeight="110px";
+      const dn=document.createElement("div");dn.className="day-num";dn.textContent=dt.getDate()+" "+MPT[dt.getMonth()].slice(0,3);cl.appendChild(dn);
+      evs.forEach(e=>cl.appendChild(mkChip(e,k)));
+      const ab=document.createElement("button");ab.className="add-btn";ab.textContent="+";
+      ab.addEventListener("click",ev=>{ev.stopPropagation();openAdd(k,kLbl(k))});
+      cl.appendChild(ab);
+      if(evs.length)cl.addEventListener("click",()=>openDay(k,kLbl(k)));
+      gr.appendChild(cl);
+    }
+    sec.appendChild(gr);C.appendChild(sec);
+  }
+}
+
+// ══════════════════════════════════════════════════════
+// MODALS
+// ══════════════════════════════════════════════════════
+const teamOpts=sel=>TEAM.map(t=>`<option${t===sel?" selected":""}>${t}</option>`).join("");
+const phOpts=sel=>Object.entries(PM).map(([k,v])=>`<option value="${k}"${k===sel?" selected":""}>${v.l}</option>`).join("");
+
+function typeGrid(sel){
+  return `<div class="type-grid">`+
+    Object.entries(ET).map(([k,v])=>
+      `<button type="button" class="type-btn${k===sel?" sel":""}" data-tp="${k}" onclick="selTP('${k}')">
+        <span class="tbi">${v.ic}</span><span>${v.l}</span>
+      </button>`
+    ).join("")+`</div>`;
+}
+window.selTP=k=>{
+  document.querySelectorAll(".type-btn").forEach(b=>b.classList.toggle("sel",b.dataset.tp===k));
+  const h=$("ev-tp");if(h)h.value=k;
+};
+
+function openDay(k,lb){
+  const evs=EVS[k]||[];
+  if(!evs.length){openAdd(k,lb);return}
+  let h=`<div class="modal-date">${lb}</div><div class="modal-title">Eventos do dia</div><div class="ev-list">`;
+  evs.forEach(e=>{
+    const pm=PM[e.p]||PM.int,tp=e.tp||"post",tm=ET[tp]||ET.post;
+    h+=`<div class="ev-row">
+      <div class="ev-dot" style="background:${pm.dot}"></div>
+      <div class="ev-body">
+        <div class="ev-title${e.done?" done-text":""}">${e.t}<span class="type-tag ${tp}">${tm.ic} ${tm.l}</span></div>
+        <div class="ev-meta">
+          <span>${pm.l}</span>
+          ${e.r&&e.r!=="—"?`<span>· ${e.r}</span>`:""}
+          ${e.done?`<span style="color:var(--f2)">· Concluído</span>`:""}
+          ${tm.cp?`<span style="color:var(--f2-dot)">· conta como post</span>`:""}
+        </div>
+        ${e.note?`<div class="ev-note">${e.note}</div>`:""}
+        <div class="ev-acts">
+          <button class="smb ok${e.done?" on":""}" onclick="dbToggle('${e._id}',${!e.done}).then(()=>{CM();setTimeout(()=>openDay('${k}','${lb}'),100)})">${e.done?"Reabrir":"Concluir"}</button>
+          <button class="smb" onclick="openEditById('${e._id}','${k}')">Editar</button>
+          <button class="smb dng" onclick="if(confirm('Remover este evento?'))dbDel('${e._id}').then(CM)">Remover</button>
+        </div>
+      </div>
+    </div>`;
+  });
+  h+=`</div><div style="display:flex;gap:8px;justify-content:space-between">
+    <button class="mbtn" onclick="openAdd('${k}','${lb}')">+ Novo evento</button>
+    <button class="mbtn primary" onclick="CM()">Fechar</button></div>`;
+  $("mb").innerHTML=h;OV();
+}
+window.openEditById=(id,k)=>{const e=(EVS[k]||[]).find(x=>x._id===id);if(e)openEdit(e,k)};
+
+function openAdd(k,lb){
+  $("mb").innerHTML=`
+    <div class="modal-date">${lb}</div>
+    <div class="modal-title">Novo evento</div>
+    <div class="field"><label>Tipo</label>${typeGrid("post")}<input type="hidden" id="ev-tp" value="post"></div>
+    <div class="field"><label>Descrição</label><input id="ev-t" type="text" placeholder="Descreva o evento"></div>
+    <div class="field-row">
+      <div class="field"><label>Fase</label><select id="ev-p">${phOpts("f1")}</select></div>
+      <div class="field"><label>Responsável</label><select id="ev-r">${teamOpts("—")}</select></div>
+    </div>
+    <div class="field"><label>Nota interna</label><textarea id="ev-n" rows="2" placeholder="Links, contexto, observações..."></textarea></div>
+    <div class="mactions">
+      <button class="mbtn" onclick="CM()">Cancelar</button>
+      <button class="mbtn primary" onclick="saveNew('${k}')">Adicionar</button>
+    </div>`;
+  OV();setTimeout(()=>$("ev-t")?.focus(),60);
+  $("ev-t").addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey)saveNew(k)});
+}
+window.saveNew=async k=>{
+  const t=$("ev-t").value.trim();if(!t){$("ev-t").focus();return}
+  setSyn("connecting","Salvando...");
+  await dbSave(k,{p:$("ev-p").value,t,tp:$("ev-tp").value||"post",r:$("ev-r").value,note:$("ev-n").value.trim(),done:false});
+  CM();
+};
+
+function openEdit(e,k){
+  const tp=e.tp||"post";
+  const safeTitle=e.t.replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+  const safeNote=(e.note||"").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  $("mb").innerHTML=`
+    <div class="modal-date">${kLbl(k)}</div>
+    <div class="modal-title">Editar evento</div>
+    <div class="field"><label>Tipo</label>${typeGrid(tp)}<input type="hidden" id="ev-tp" value="${tp}"></div>
+    <div class="field"><label>Descrição</label><input id="ev-t" type="text" value="${safeTitle}"></div>
+    <div class="field-row">
+      <div class="field"><label>Fase</label><select id="ev-p">${phOpts(e.p)}</select></div>
+      <div class="field"><label>Responsável</label><select id="ev-r">${teamOpts(e.r||"—")}</select></div>
+    </div>
+    <div class="field"><label>Nota interna</label><textarea id="ev-n" rows="2">${safeNote}</textarea></div>
+    <div class="mactions">
+      <button class="mbtn danger ml" onclick="if(confirm('Remover este evento?'))dbDel('${e._id}').then(CM)">Remover</button>
+      <button class="mbtn" onclick="CM()">Cancelar</button>
+      <button class="mbtn primary" onclick="saveEdit('${e._id}','${k}')">Salvar</button>
+    </div>`;
+  OV();setTimeout(()=>{const el=$("ev-t");el?.focus();el?.setSelectionRange(el.value.length,el.value.length)},60);
+}
+window.saveEdit=async(id,k)=>{
+  const t=$("ev-t").value.trim();if(!t)return;
+  setSyn("connecting","Salvando...");
+  await dbSave(k,{_id:id,p:$("ev-p").value,t,tp:$("ev-tp").value||"post",r:$("ev-r").value,note:$("ev-n").value.trim()});
+  CM();
+};
+
+// ══════════════════════════════════════════════════════
+// FILTER
+// ══════════════════════════════════════════════════════
+function applyFilter(ph,rebuild=true){
+  if(rebuild){curFilter=ph;buildAll();return}
+  document.querySelectorAll(".f-btn").forEach(b=>b.classList.toggle("active",b.dataset.ph===ph));
+  const blocks=document.querySelectorAll(".month-block"),divs=document.querySelectorAll(".ph-div");
+  if(ph==="all"){
+    blocks.forEach(b=>{b.classList.remove("dimmed");b.style.display=""});
+    divs.forEach(d=>d.style.display="");
+    document.querySelectorAll(".chip").forEach(c=>c.style.opacity="");
+    return;
+  }
+  if(ph==="crit"){
+    blocks.forEach(b=>{b.classList.remove("dimmed");b.style.display=""});
+    divs.forEach(d=>d.style.display="");
+    document.querySelectorAll(".chip").forEach(c=>{c.style.opacity=c.classList.contains("p-crit")?"1":"0.07"});
+    return;
+  }
+  blocks.forEach(b=>{const v=b.dataset.ph===ph;b.classList.toggle("dimmed",!v);b.style.display=v?"":"none"});
+  divs.forEach(d=>{const l=d.querySelector(".ph-lbl");d.style.display=(l&&l.textContent.trim()===PM[ph].l)?"":"none"});
+  document.querySelectorAll(".chip").forEach(c=>c.style.opacity="");
+}
+
+// ══════════════════════════════════════════════════════
+// TOOLBAR BINDINGS
+// ══════════════════════════════════════════════════════
+document.querySelectorAll(".f-btn").forEach(b=>b.addEventListener("click",()=>{curFilter=b.dataset.ph;buildAll()}));
+$("today-btn").addEventListener("click",()=>{
+  const el=$(`m-${today.getFullYear()}-${today.getMonth()}`);
+  if(el)el.scrollIntoView({behavior:"smooth",block:"start"});
+  else{if(viewMode!=="month"){viewMode="month";document.querySelectorAll(".vt button").forEach(b=>b.classList.toggle("active",b.dataset.v==="month"));buildAll();}
+    setTimeout(()=>{const e=$(`m-${today.getFullYear()}-${today.getMonth()}`);if(e)e.scrollIntoView({behavior:"smooth",block:"start"})},150);}
+});
+document.querySelectorAll(".vt button").forEach(b=>b.addEventListener("click",()=>{
+  document.querySelectorAll(".vt button").forEach(x=>x.classList.toggle("active",x===b));
+  viewMode=b.dataset.v;buildAll();
+}));
+
+</script>
+</body>
+</html>
